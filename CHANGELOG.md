@@ -5,6 +5,10 @@ All notable changes to this project will be documented here.
 ## [0.2.20] - unreleased
 
 ### Changed
+- **Read-only car limit: the "car limit below the plan" warning comes after 1 minute** instead of 5. A
+  car whose charge limit is a sensor (read-only) cannot be raised, so there is nothing to wait for; HBA's
+  battery-to-car push gives up after a few minutes when the car takes nothing, which was before the
+  warning came. A settable limit keeps the 5 minutes.
 - **No prices no longer means no charging.** When the price source gives no prices and the kept slots
   have run out, window charging with tariff optimisation picked no hours, and the max price limit
   never charged at an unknown price: the car did not charge until prices returned. Now it charges from

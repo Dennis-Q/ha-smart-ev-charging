@@ -450,14 +450,19 @@ template:
       # The car's own charge limit is below what the active mode wants: the car will stop
       # early whatever the charger does. With a settable limit (a number) EV Validate
       # Charging Limit corrects it within a minute, so this only stays on when that write
-      # did not work; with a read-only limit (a sensor) it is the only warning. 5 minutes,
-      # so a correction on its way does not raise it. Not while the mode has no limit of
-      # its own (limit_source car).
+      # did not work; with a read-only limit (a sensor) it is the only warning. 5 minutes
+      # with a settable limit, so a correction on its way does not raise it. 1 minute with a
+      # read-only one: nothing can correct it, and HBA's battery-to-car push gives up after
+      # ~4 minutes when the car takes nothing (another install 2026-12-01 06:00-06:04, car at its
+      # read-only 80 %, no warning); the minute only skips mode blips. Not while the mode
+      # has no limit of its own (limit_source car).
       - name: "EV Car Limit Below Plan"
         unique_id: ev_car_limit_below_plan
         device_class: problem
         icon: mdi:battery-alert-variant-outline
-        delay_on: "00:05:00"
+        delay_on: >-
+          {{ '00:05:00' if (state_attr('sensor.ev_active_car', 'charge_limit_entity') or '').startswith('number.')
+             else '00:01:00' }}
         state: >-
           {% set t = states('sensor.ev_car_target_soc') %}
           {% set x = states('sensor.ev_car_expected_limit') %}
