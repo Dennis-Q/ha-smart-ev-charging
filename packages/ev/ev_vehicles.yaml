@@ -521,7 +521,8 @@ automation:
   # official integration) while its SoC field is empty — a
   # fresh install, or the upgrade from the hard-wired Skoda entities. Only
   # fields whose entity exists are filled; once the SoC field is set this never
-  # touches car 1's fields again.
+  # touches car 1's fields again, except the official integration's limit number and
+  # start switch (filled when empty, the limit also over a sensor; see below).
   - id: ev_car_slots_setup
     alias: "EV: Car slots setup"
     mode: single
@@ -661,6 +662,61 @@ automation:
                       - action: input_text.set_value
                         target: { entity_id: input_text.ev_car1_name }
                         data: { value: "{{ device_attr(official_soc, 'name_by_user') or device_attr(official_soc, 'name') or 'Car 1' }}" }
+      # Car 1 on the official Škoda integration: since HA 2026.12 it has a charge limit number (core PR
+      # #190966) and a charging switch (#190013). An install that set car 1 up before (the block above
+      # only runs with an empty SoC field) never got them, and one install had a read-only limit sensor in
+      # the limit field (2026-12-01: its car stayed at 80 % while battery-to-car wanted more). So, at every
+      # start: the limit field gets the number when it is empty or holds a sensor, the start field gets the
+      # switch when it is empty. A number or switch someone chose is never replaced. Each change is one
+      # Logbook line on the field. The number: device class battery; the switch has no device class, so by
+      # its name (switch.<car>_charging).
+      - if:
+          - condition: template
+            value_template: >-
+              {{ states('input_text.ev_car1_soc_entity') | trim in integration_entities('skoda')
+                 and (states('input_text.ev_car1_charge_limit_entity') | trim == ''
+                      or states('input_text.ev_car1_charge_limit_entity') | trim is match('sensor[.]')
+                      or states('input_text.ev_car1_start_entity') | trim == '') }}
+        then:
+          # The cloud integration can come up after us (same 5 minutes as above). Stays waiting the full
+          # 5 minutes when the Škoda entry is disabled; an input_text reload in that time is skipped.
+          - wait_template: >-
+              {{ integration_entities('skoda') | select('match', 'number[.]')
+                 | select('is_state_attr', 'device_class', 'battery') | list | count > 0 }}
+            timeout: "00:05:00"
+          - variables:
+              official_limit: >-
+                {{ integration_entities('skoda') | select('match', 'number[.]')
+                   | select('is_state_attr', 'device_class', 'battery') | sort | first | default('') }}
+              official_start: >-
+                {{ integration_entities('skoda') | select('match', 'switch[.].+_charging$')
+                   | sort | first | default('') }}
+          - repeat:
+              for_each: >-
+                {{ [{'field': 'input_text.ev_car1_charge_limit_entity', 'entity': official_limit,
+                     'what': 'charge limit'},
+                    {'field': 'input_text.ev_car1_start_entity', 'entity': official_start, 'what': 'start'}] }}
+              sequence:
+                - variables:
+                    old: "{{ states(repeat.item.field) | trim }}"
+                - if:
+                    - condition: template
+                      value_template: >-
+                        {{ repeat.item.entity != '' and states[repeat.item.entity] is not none
+                           and (old == '' or (repeat.item.what == 'charge limit' and old is match('sensor[.]'))) }}
+                  then:
+                    - action: input_text.set_value
+                      continue_on_error: true
+                      target: { entity_id: "{{ repeat.item.field }}" }
+                      data: { value: "{{ repeat.item.entity }}" }
+                    - action: logbook.log
+                      continue_on_error: true
+                      data:
+                        name: "EV car 1"
+                        entity_id: "{{ repeat.item.field }}"
+                        message: >-
+                          {{ repeat.item.what }} entity set to {{ repeat.item.entity }} from the Škoda integration
+                          (was {{ old if old != '' else 'empty' }})
 
   # Keep the selector's options (enabled car names) and selection in line with
   # the active slot.

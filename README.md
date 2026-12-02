@@ -67,6 +67,9 @@ only changes made by a person (dashboard, voice) are taken from it.
 
 With a **MySkoda** car (`sensor.skoda_<car>_battery_percentage`) car 1 is filled in at start
 while its SoC field is empty, so an existing install keeps working without setup.
+With the **official Škoda integration** car 1 gets its battery and cable sensors the same way;
+from HA 2026.12 on also its charge limit number (over an empty field or a read-only sensor) and
+its charging switch (over an empty field), at every start, with a Logbook line per change.
 
 ### Enabling Modbus on the Peblar charger
 

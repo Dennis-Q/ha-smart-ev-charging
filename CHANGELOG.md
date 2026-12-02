@@ -5,6 +5,12 @@ All notable changes to this project will be documented here.
 ## [0.2.20] - unreleased
 
 ### Changed
+- **Official Škoda integration (HA 2026.12): car 1 gets the charge limit number and the charging
+  switch.** At every start, when car 1's SoC comes from the official Škoda integration, an empty limit
+  field or one holding a sensor gets `number.<car>_charge_limit`, and an empty start field gets
+  `switch.<car>_charging`. A number or switch you chose yourself is never replaced. Each change writes a
+  Logbook line. With the number, HBA / the EV project can raise the car's limit (battery to car, plans
+  above the car's own limit).
 - **Read-only car limit: the "car limit below the plan" warning comes after 1 minute** instead of 5. A
   car whose charge limit is a sensor (read-only) cannot be raised, so there is nothing to wait for; HBA's
   battery-to-car push gives up after a few minutes when the car takes nothing, which was before the
