@@ -21,6 +21,12 @@ All notable changes to this project will be documented here.
   the latest start time (window end minus the hours it needs) until the window limit or the window end,
   also with the max price limit on. New `binary_sensor.ev_window_no_price_fallback` (on while it does);
   the "Price data unavailable" notification says so. Known prices work as before.
+- **Dashboards: the Elroq view and the car help table use the official Škoda integration (HA 2026.12)**
+  instead of MySkoda: `sensor.elroq_battery_state_of_charge`, `number.elroq_charge_limit`,
+  `switch.elroq_charging`, `binary_sensor.elroq_charging_cable` and the car's other `elroq_` entities.
+  The official integration has no next-inspection sensor, charge-lock sensor or vehicle picture: the view
+  shows the time to full charge, the charging state and the car's location instead. On HA 2026.11 some of
+  these entities do not exist yet.
 
 ## [0.2.19] – 2026-11-22
 

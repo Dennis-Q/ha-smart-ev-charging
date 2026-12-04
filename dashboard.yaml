@@ -605,14 +605,14 @@ views:
           Dacia Spring) — the charger then stays single-phase in every mode, so solar
           gets the whole surplus on that phase.
 
-          | | MySkoda (Elroq) | Renault (Spring) |
+          | | Škoda (official integration, Elroq) | Renault (Spring) |
           |---|---|---|
-          | SoC | `sensor.skoda_elroq_battery_percentage` | `sensor.<car>_battery` |
-          | Limit | `number.skoda_elroq_charge_limit` | `number.<car>_target_charge_level` |
-          | Start | `switch.skoda_elroq_charging` | `button.<car>_start_charge` |
-          | Connected | `binary_sensor.skoda_elroq_charger_connected` | `binary_sensor.<car>_plug` |
+          | SoC | `sensor.elroq_battery_state_of_charge` | `sensor.<car>_battery` |
+          | Limit | `number.elroq_charge_limit` | `number.<car>_target_charge_level` |
+          | Start | `switch.elroq_charging` | `button.<car>_start_charge` |
+          | Connected | `binary_sensor.elroq_charging_cable` | `binary_sensor.<car>_plug` |
 
-          A MySkoda car is filled in as car 1 automatically while its SoC field is empty.
+          A Škoda car (official integration or MySkoda) is filled in as car 1 automatically.
   - title: Advanced settings
     path: advanced-settings
     icon: mdi:tune
@@ -807,11 +807,11 @@ views:
       - type: grid
         cards:
           - type: gauge
-            entity: sensor.skoda_elroq_battery_percentage
+            entity: sensor.elroq_battery_state_of_charge
             needle: false
           - graph: none
             type: sensor
-            entity: sensor.skoda_elroq_range
+            entity: sensor.elroq_electric_range
             detail: 1
             grid_options:
               columns: full
@@ -819,32 +819,35 @@ views:
           - graph: line
             type: sensor
             detail: 1
-            entity: sensor.skoda_elroq_mileage
+            entity: sensor.elroq_mileage
             grid_options:
               columns: full
               rows: 2
             hours_to_show: 168
-          - graph: none
-            type: sensor
-            entity: sensor.skoda_elroq_next_inspection
-            detail: 1
-            grid_options:
-              columns: full
-              rows: 2
+          # 2026-12-04: the official Škoda integration (HA 2026.12) has no next-inspection sensor. Was (MySkoda):
+          # - graph: none
+          #   type: sensor
+          #   entity: sensor.skoda_elroq_next_inspection
+          #   detail: 1
+          #   grid_options:
+          #     columns: full
+          #     rows: 2
           - type: tile
-            entity: switch.skoda_elroq_charging
+            entity: sensor.elroq_time_to_full_charge
+          - type: tile
+            entity: switch.elroq_charging
             vertical: false
             features_position: bottom
             grid_options:
               columns: full
           - type: tile
-            entity: binary_sensor.skoda_elroq_doors_open
+            entity: binary_sensor.elroq_doors
           - type: tile
-            entity: binary_sensor.skoda_elroq_doors_locked
+            entity: binary_sensor.elroq_lock
           - type: tile
-            entity: binary_sensor.skoda_elroq_windows
+            entity: binary_sensor.elroq_windows
           - type: tile
-            entity: binary_sensor.skoda_elroq_trunk
+            entity: binary_sensor.elroq_trunk
           - type: tile
             entity: switch.peblar_ev_charger_force_single_phase
           - type: tile
@@ -854,31 +857,32 @@ views:
           - type: tile
             entity: sensor.peblar_ev_charger_state
           - type: tile
-            entity: climate.skoda_elroq_air_conditioning
+            entity: climate.elroq_air_conditioning
       - type: grid
         cards:
           - type: history-graph
             entities:
-              - entity: binary_sensor.skoda_elroq_charger_connected
-              - entity: binary_sensor.skoda_elroq_charge_lock
-              - entity: number.skoda_elroq_charge_limit
-              - entity: sensor.skoda_elroq_charge_type
-              - entity: sensor.skoda_elroq_charging_power
-              - entity: sensor.skoda_elroq_battery_percentage
+              - entity: binary_sensor.elroq_charging_cable
+              # 2026-12-04: no charge-lock sensor in the official integration; its charging state instead.
+              # Was (MySkoda): binary_sensor.skoda_elroq_charge_lock
+              - entity: sensor.elroq_charging_state
+              - entity: number.elroq_charge_limit
+              - entity: sensor.elroq_charge_type
+              - entity: sensor.elroq_charging_power
+              - entity: sensor.elroq_battery_state_of_charge
             logarithmic_scale: false
             hours_to_show: 48
             grid_options:
               columns: full
         column_span: 3
+    # 2026-12-04: the official integration has no vehicle picture; the car's location instead.
+    # Was (MySkoda): badge image.skoda_elroq_main_render_of_vehicle (show_entity_picture, show_state false)
     badges:
       - type: entity
         show_name: true
-        show_state: false
+        show_state: true
         show_icon: true
-        entity: image.skoda_elroq_main_render_of_vehicle
-        show_entity_picture: true
-        tap_action:
-          action: none
+        entity: device_tracker.elroq
     type: sections
     max_columns: 4
     cards: []
