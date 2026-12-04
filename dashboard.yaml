@@ -858,6 +858,43 @@ views:
             entity: sensor.peblar_ev_charger_state
           - type: tile
             entity: climate.elroq_air_conditioning
+          # 2026-12-04: the rest of what the official Škoda integration (HA 2026.12) offers for this car.
+          - type: tile
+            entity: sensor.elroq_air_conditioning_remaining_time
+          - type: tile
+            entity: binary_sensor.elroq_bonnet
+          - type: tile
+            entity: binary_sensor.elroq_lights
+          - type: tile
+            entity: sensor.elroq_last_synchronization
+      - type: grid
+        cards:
+          - type: heading
+            heading: Charging
+          - type: tile
+            entity: number.elroq_charge_limit
+            features_position: bottom
+            features:
+              - type: numeric-input
+                style: buttons
+            grid_options:
+              columns: full
+          - type: tile
+            entity: binary_sensor.elroq_charging_cable
+          - type: tile
+            entity: sensor.elroq_charging_state
+          - type: tile
+            entity: sensor.elroq_charging_power
+          - type: tile
+            entity: sensor.elroq_charge_type
+          - type: heading
+            heading: Location
+          - type: map
+            entities:
+              - entity: device_tracker.elroq
+            hours_to_show: 0
+            grid_options:
+              columns: full
       - type: grid
         cards:
           - type: history-graph
@@ -875,7 +912,7 @@ views:
             grid_options:
               columns: full
         column_span: 3
-    # 2026-12-04: the official integration (2026.12, core #190177) gives the vehicle render as the picture of
+    # 2026-12-04: the official integration (2026.12, home-assistant/core PR 190177) gives the vehicle render as the picture of
     # its device tracker, so the badge shows the car and its location.
     # Was (MySkoda): badge image.skoda_elroq_main_render_of_vehicle (show_entity_picture, show_state false)
     badges:

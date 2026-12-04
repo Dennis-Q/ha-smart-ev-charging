@@ -26,8 +26,9 @@ All notable changes to this project will be documented here.
   `switch.elroq_charging`, `binary_sensor.elroq_charging_cable` and the car's other `elroq_` entities.
   The official integration has no next-inspection sensor or charge-lock sensor: the view
   shows the time to full charge and the charging state instead; the badge shows the car's picture from
-  its location tracker. On HA 2026.11 some of
-  these entities do not exist yet.
+  its location tracker. New on the view: a Charging section (charge limit with +/- buttons, cable,
+  charging state, power, charge type), a map with the car's parked position, and the AC remaining time,
+  bonnet, lights and last synchronization. On HA 2026.11 some of these entities do not exist yet.
 
 ### Removed
 - **MySkoda support in the car 1 auto-fill.** Car 1 is only filled in from the official Škoda
