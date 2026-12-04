@@ -65,11 +65,11 @@ To choose a car from your own automation or script, call `script.ev_select_car` 
 the selector's options are rewritten automatically, which briefly selects the first car, so
 only changes made by a person (dashboard, voice) are taken from it.
 
-With a **MySkoda** car (`sensor.skoda_<car>_battery_percentage`) car 1 is filled in at start
-while its SoC field is empty, so an existing install keeps working without setup.
-With the **official Škoda integration** car 1 gets its battery and cable sensors the same way;
-from HA 2026.12 on also its charge limit number (over an empty field or a read-only sensor) and
-its charging switch (over an empty field), at every start, with a Logbook line per change.
+With the **official Škoda integration** car 1 is filled in at start while its SoC field is empty:
+its battery and cable sensors, and from HA 2026.12 on also its charge limit number (over an empty
+field or a read-only sensor) and its charging switch (over an empty field), at every start, with a
+Logbook line per change. The MySkoda custom integration is no longer detected; a car set up with it
+keeps its fields until you change them on the Cars view.
 
 ### Enabling Modbus on the Peblar charger
 

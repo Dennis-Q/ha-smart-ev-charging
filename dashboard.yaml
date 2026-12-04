@@ -612,7 +612,7 @@ views:
           | Start | `switch.elroq_charging` | `button.<car>_start_charge` |
           | Connected | `binary_sensor.elroq_charging_cable` | `binary_sensor.<car>_plug` |
 
-          A Škoda car (official integration or MySkoda) is filled in as car 1 automatically.
+          A car on the official Škoda integration is filled in as car 1 automatically.
   - title: Advanced settings
     path: advanced-settings
     icon: mdi:tune

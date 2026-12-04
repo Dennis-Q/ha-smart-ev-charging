@@ -28,6 +28,12 @@ All notable changes to this project will be documented here.
   shows the time to full charge, the charging state and the car's location instead. On HA 2026.11 some of
   these entities do not exist yet.
 
+### Removed
+- **MySkoda support in the car 1 auto-fill.** Car 1 is only filled in from the official Škoda
+  integration now (new installs use it; MySkoda was expected to stop working end of November 2026). A car 1
+  set up with MySkoda entities keeps them: point its fields at the official entities on the Cars view
+  (empty the SoC field and restart to have it filled in).
+
 ## [0.2.19] – 2026-11-22
 
 ### Added
