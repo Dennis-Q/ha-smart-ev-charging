@@ -875,7 +875,8 @@ views:
             grid_options:
               columns: full
         column_span: 3
-    # 2026-12-04: the official integration has no vehicle picture; the car's location instead.
+    # 2026-12-04: the official integration (2026.12, core #190177) gives the vehicle render as the picture of
+    # its device tracker, so the badge shows the car and its location.
     # Was (MySkoda): badge image.skoda_elroq_main_render_of_vehicle (show_entity_picture, show_state false)
     badges:
       - type: entity
@@ -883,6 +884,9 @@ views:
         show_state: true
         show_icon: true
         entity: device_tracker.elroq
+        show_entity_picture: true
+        tap_action:
+          action: none
     type: sections
     max_columns: 4
     cards: []
