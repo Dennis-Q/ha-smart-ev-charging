@@ -2,7 +2,18 @@
 
 All notable changes to this project will be documented here.
 
-## [0.2.20] - unreleased
+## [0.2.20] – 2026-12-09 — Major
+
+**Major release:** the dashboards change places and MySkoda support in the car 1 auto-fill is removed. Read
+*Upgrading* first.
+
+### Upgrading from 0.2.19 — read this first
+- **Dashboards swapped.** `lovelace/ev_dashboard.yaml` (`/ev-charging/`) now has the former preview's content.
+  The installer no longer updates `lovelace/ev_dashboard_preview.yaml`: remove that file and its `ev-preview:`
+  entry in `configuration.yaml`, then restart HA. The old dashboard is in `archive/dashboard_classic.yaml`
+  (reference only, not installed). See *Changed*.
+- **Car 1 on MySkoda:** its fields keep the MySkoda entities. Point them at the official Škoda integration on the
+  Cars view (or empty the SoC field and restart to have it filled in). See *Removed*.
 
 ### Changed
 - **The preview dashboard is now the EV dashboard** (user 2026-12-09). `dashboard.yaml`
