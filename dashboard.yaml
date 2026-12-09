@@ -861,12 +861,12 @@ views:
           # 2026-12-04: the rest of what the official Škoda integration (HA 2026.12) offers for this car.
           - type: tile
             entity: sensor.elroq_air_conditioning_remaining_time
+          # Prod 2026-12-09 (HA 2026.12.1): the bonnet is binary_sensor.elroq_hood (English name "Hood"); a last
+          # synchronization sensor is not in this release (both names came from a pre-release port on dev).
           - type: tile
-            entity: binary_sensor.elroq_bonnet
+            entity: binary_sensor.elroq_hood
           - type: tile
             entity: binary_sensor.elroq_lights
-          - type: tile
-            entity: sensor.elroq_last_synchronization
       - type: grid
         cards:
           - type: heading

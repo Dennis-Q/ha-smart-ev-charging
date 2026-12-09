@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented here.
 
+## [0.2.21] – unreleased
+
+### Fixed
+- **Elroq view: two unknown entities.** The bonnet tile now uses `binary_sensor.elroq_hood` (its name in the
+  official Škoda integration of HA 2026.12), and the "last synchronization" tile is gone (that sensor does not
+  exist in HA 2026.12). Spook reported both as unknown entities on the EV Charging dashboard.
+
 ## [0.2.20] – 2026-12-09 — Major
 
 **Major release:** the dashboards change places and MySkoda support in the car 1 auto-fill is removed. Read
