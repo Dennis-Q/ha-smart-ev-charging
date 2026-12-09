@@ -5,6 +5,11 @@ All notable changes to this project will be documented here.
 ## [0.2.20] - unreleased
 
 ### Changed
+- **The preview dashboard is now the EV dashboard** (user 2026-12-09). `dashboard.yaml`
+  (`lovelace/ev_dashboard.yaml`, `/ev-charging/`) now has the preview's content. The previous dashboard is
+  kept for reference only in `archive/dashboard_classic.yaml` (not installed). The installer no longer
+  downloads `lovelace/ev_dashboard_preview.yaml` and reminds you to remove an old copy and its
+  `ev-preview:` entry.
 - **Official Škoda integration (HA 2026.12): car 1 gets the charge limit number and the charging
   switch.** At every start, when car 1's SoC comes from the official Škoda integration, an empty limit
   field or one holding a sensor gets `number.<car>_charge_limit`, and an empty start field gets

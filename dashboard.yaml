@@ -1,5 +1,6 @@
-# EV charging — PREVIEW dashboard (improvements from the 2026-10-25 dashboard review land here first)
-# Installed as lovelace/ev_dashboard_preview.yaml; registered separately (e.g. URL /ev-preview/).
+# EV charging dashboard (installed as lovelace/ev_dashboard.yaml, URL /ev-charging/).
+# Was the preview dashboard (dashboard_preview.yaml, /ev-preview/) until 2026-12-09; the dashboard it
+# replaced is kept for reference only in archive/dashboard_classic.yaml (not installed).
 views:
   - title: EV Solar Charging
     cards:
