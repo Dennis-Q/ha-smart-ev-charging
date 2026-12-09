@@ -121,19 +121,19 @@ input_number:
 input_text:
   # Per slot (n = 1..3), all optional except the SoC entity of an own car:
   #   ev_carN_name                 shown in the car selector and notifications
-  #   ev_carN_soc_entity           sensor, battery level %   e.g. sensor.skoda_elroq_battery_percentage
+  #   ev_carN_soc_entity           sensor, battery level %   e.g. sensor.elroq_battery_state_of_charge
   #                                empty ⇒ guest (no car control)
   #   ev_carN_charge_limit_entity  the car's own charge limit %. A number: read and set
-  #                                e.g. number.skoda_elroq_charge_limit / number.<car>_target_charge_level
+  #                                e.g. number.elroq_charge_limit / number.<car>_target_charge_level
   #                                A sensor: read only, never set (an integration that only reports it);
   #                                then binary_sensor.ev_car_limit_below_plan warns when it is too low.
   #                                empty ⇒ the car keeps its own limit (binary_sensor.ev_car_stopped_early
   #                                tells when the car stops below the target)
   #   ev_carN_start_entity         switch (turned on) or button (pressed) when force charging starts
-  #                                e.g. switch.skoda_elroq_charging / button.<car>_start_charge
+  #                                e.g. switch.elroq_charging / button.<car>_start_charge
   #   ev_carN_connected_entity     binary_sensor, the car reports the cable plugged in; only
   #                                re-checks the limit when the car reports in
-  #                                e.g. binary_sensor.skoda_elroq_charger_connected / binary_sensor.<car>_plug
+  #                                e.g. binary_sensor.elroq_charging_cable / binary_sensor.<car>_plug
   ev_car1_name:
     name: "EV Car 1 name"
     icon: mdi:car-info
@@ -450,14 +450,19 @@ template:
       # The car's own charge limit is below what the active mode wants: the car will stop
       # early whatever the charger does. With a settable limit (a number) EV Validate
       # Charging Limit corrects it within a minute, so this only stays on when that write
-      # did not work; with a read-only limit (a sensor) it is the only warning. 5 minutes,
-      # so a correction on its way does not raise it. Not while the mode has no limit of
-      # its own (limit_source car).
+      # did not work; with a read-only limit (a sensor) it is the only warning. 5 minutes
+      # with a settable limit, so a correction on its way does not raise it. 1 minute with a
+      # read-only one: nothing can correct it, and HBA's battery-to-car push gives up after
+      # ~4 minutes when the car takes nothing (another install 2026-12-01 06:00-06:04, car at its
+      # read-only 80 %, no warning); the minute only skips mode blips. Not while the mode
+      # has no limit of its own (limit_source car).
       - name: "EV Car Limit Below Plan"
         unique_id: ev_car_limit_below_plan
         device_class: problem
         icon: mdi:battery-alert-variant-outline
-        delay_on: "00:05:00"
+        delay_on: >-
+          {{ '00:05:00' if (state_attr('sensor.ev_active_car', 'charge_limit_entity') or '').startswith('number.')
+             else '00:01:00' }}
         state: >-
           {% set t = states('sensor.ev_car_target_soc') %}
           {% set x = states('sensor.ev_car_expected_limit') %}
@@ -512,15 +517,16 @@ template:
 
 automation:
   # At start (and on input_text reload): empty never-set fields, give the slots
-  # names and sensible numbers, and fill car 1 with a Škoda car (MySkoda or the
-  # official integration) while its SoC field is empty — a
-  # fresh install, or the upgrade from the hard-wired Skoda entities. Only
+  # names and sensible numbers, and fill car 1 with a Škoda car (the official
+  # integration; MySkoda support removed 2026-12-04) while its SoC field is empty — a
+  # fresh install. Only
   # fields whose entity exists are filled; once the SoC field is set this never
-  # touches car 1's fields again.
+  # touches car 1's fields again, except the official integration's limit number and
+  # start switch (filled when empty, the limit also over a sensor; see below).
   - id: ev_car_slots_setup
     alias: "EV: Car slots setup"
     mode: single
-    max_exceeded: silent # an input_text reload during the MySkoda wait
+    max_exceeded: silent # an input_text reload during the Škoda wait
     triggers:
       - trigger: homeassistant
         event: start
@@ -580,28 +586,31 @@ automation:
           - action: input_text.set_value
             target: { entity_id: input_text.ev_car3_name }
             data: { value: "Guest" }
-      # Car 1 from a Škoda integration. A cloud integration can come up after us, so wait up
-      # to 5 minutes for it. MySkoda (sensor.skoda_<car>_battery_percentage; level, limit
-      # number, start switch, connected sensor) or the official Škoda integration ("skoda",
-      # read only: the battery sensor, and the cable sensor where it has one — found by
-      # device class, not by name). MySkoda wins when both are there: it can set the limit.
+      # Car 1 from the official Škoda integration ("skoda"). A cloud integration can come up after us,
+      # so wait up to 5 minutes for it. Here: the battery sensor and the cable sensor (found by device
+      # class, not by name); the limit number and charging switch come from the block after this one.
+      # 2026-12-04 (user): MySkoda support removed, new installs use the official integration (MySkoda
+      # was expected to stop working end of November 2026). Was: MySkoda
+      # (sensor.skoda_<car>_battery_percentage; level, limit number, start switch, connected sensor)
+      # first, the official integration only when MySkoda was not there. The old wait_template:
+      #   states.sensor | selectattr('entity_id', 'match', 'sensor\\.skoda_.+_battery_percentage$')
+      #   | list | count > 0 or (the official test below)
       - if:
           - condition: template
             value_template: "{{ states('input_text.ev_car1_soc_entity') | trim == '' }}"
         then:
           - wait_template: >-
-              {{ states.sensor
-              | selectattr('entity_id', 'match', 'sensor\\.skoda_.+_battery_percentage$') | list | count > 0
-              or integration_entities('skoda') | select('match', 'sensor[.]')
+              {{ integration_entities('skoda') | select('match', 'sensor[.]')
               | select('is_state_attr', 'device_class', 'battery') | list | count > 0 }}
             timeout: "00:05:00"
+          # Was (MySkoda, removed 2026-12-04):
+          #   skoda_soc: >-
+          #     {{ states.sensor | map(attribute='entity_id')
+          #        | select('match', 'sensor\\.skoda_.+_battery_percentage$')
+          #        | reject('match', '.*_target_battery_percentage$')
+          #        | sort | first | default('') }}
+          #   car: "{{ skoda_soc | replace('sensor.', '', 1) | replace('_battery_percentage', '') }}"
           - variables:
-              skoda_soc: >-
-                {{ states.sensor | map(attribute='entity_id')
-                   | select('match', 'sensor\\.skoda_.+_battery_percentage$')
-                   | reject('match', '.*_target_battery_percentage$')
-                   | sort | first | default('') }}
-              car: "{{ skoda_soc | replace('sensor.', '', 1) | replace('_battery_percentage', '') }}"
               official_soc: >-
                 {{ integration_entities('skoda') | select('match', 'sensor[.]')
                    | select('is_state_attr', 'device_class', 'battery') | sort | first | default('') }}
@@ -609,32 +618,33 @@ automation:
                 {{ integration_entities('skoda') | select('match', 'binary_sensor[.]')
                    | select('is_state_attr', 'device_class', 'plug') | sort | first | default('') }}
           - choose:
-              - conditions: "{{ skoda_soc != '' }}"
-                sequence:
-                  - repeat:
-                      for_each:
-                        - { field: input_text.ev_car1_soc_entity, entity: "sensor.CAR_battery_percentage" }
-                        - { field: input_text.ev_car1_charge_limit_entity, entity: "number.CAR_charge_limit" }
-                        - { field: input_text.ev_car1_start_entity, entity: "switch.CAR_charging" }
-                        - { field: input_text.ev_car1_connected_entity, entity: "binary_sensor.CAR_charger_connected" }
-                      sequence:
-                        - variables:
-                            entity: "{{ repeat.item.entity | replace('CAR', car) }}"
-                        - if:
-                            - condition: template
-                              value_template: "{{ states[entity] is not none }}"
-                          then:
-                            - action: input_text.set_value
-                              continue_on_error: true
-                              target: { entity_id: "{{ repeat.item.field }}" }
-                              data: { value: "{{ entity }}" }
-                  - if:
-                      - condition: template
-                        value_template: "{{ states('input_text.ev_car1_name') | trim == '' }}"
-                    then:
-                      - action: input_text.set_value
-                        target: { entity_id: input_text.ev_car1_name }
-                        data: { value: "{{ car | replace('_', ' ') | title }}" }
+              # Was (MySkoda, removed 2026-12-04): its own option before the official one.
+              #- conditions: "{{ skoda_soc != '' }}"
+              #  sequence:
+              #    - repeat:
+              #        for_each:
+              #          - { field: input_text.ev_car1_soc_entity, entity: "sensor.CAR_battery_percentage" }
+              #          - { field: input_text.ev_car1_charge_limit_entity, entity: "number.CAR_charge_limit" }
+              #          - { field: input_text.ev_car1_start_entity, entity: "switch.CAR_charging" }
+              #          - { field: input_text.ev_car1_connected_entity, entity: "binary_sensor.CAR_charger_connected" }
+              #        sequence:
+              #          - variables:
+              #              entity: "{{ repeat.item.entity | replace('CAR', car) }}"
+              #          - if:
+              #              - condition: template
+              #                value_template: "{{ states[entity] is not none }}"
+              #            then:
+              #              - action: input_text.set_value
+              #                continue_on_error: true
+              #                target: { entity_id: "{{ repeat.item.field }}" }
+              #                data: { value: "{{ entity }}" }
+              #    - if:
+              #        - condition: template
+              #          value_template: "{{ states('input_text.ev_car1_name') | trim == '' }}"
+              #      then:
+              #        - action: input_text.set_value
+              #          target: { entity_id: input_text.ev_car1_name }
+              #          data: { value: "{{ car | replace('_', ' ') | title }}" }
               - conditions: "{{ official_soc != '' }}"
                 sequence:
                   - action: input_text.set_value
@@ -656,6 +666,61 @@ automation:
                       - action: input_text.set_value
                         target: { entity_id: input_text.ev_car1_name }
                         data: { value: "{{ device_attr(official_soc, 'name_by_user') or device_attr(official_soc, 'name') or 'Car 1' }}" }
+      # Car 1 on the official Škoda integration: since HA 2026.12 it has a charge limit number (core PR
+      # #190966) and a charging switch (#190013). An install that set car 1 up before (the block above
+      # only runs with an empty SoC field) never got them, and one install had a read-only limit sensor in
+      # the limit field (2026-12-01: its car stayed at 80 % while battery-to-car wanted more). So, at every
+      # start: the limit field gets the number when it is empty or holds a sensor, the start field gets the
+      # switch when it is empty. A number or switch someone chose is never replaced. Each change is one
+      # Logbook line on the field. The number: device class battery; the switch has no device class, so by
+      # its name (switch.<car>_charging).
+      - if:
+          - condition: template
+            value_template: >-
+              {{ states('input_text.ev_car1_soc_entity') | trim in integration_entities('skoda')
+                 and (states('input_text.ev_car1_charge_limit_entity') | trim == ''
+                      or states('input_text.ev_car1_charge_limit_entity') | trim is match('sensor[.]')
+                      or states('input_text.ev_car1_start_entity') | trim == '') }}
+        then:
+          # The cloud integration can come up after us (same 5 minutes as above). Stays waiting the full
+          # 5 minutes when the Škoda entry is disabled; an input_text reload in that time is skipped.
+          - wait_template: >-
+              {{ integration_entities('skoda') | select('match', 'number[.]')
+                 | select('is_state_attr', 'device_class', 'battery') | list | count > 0 }}
+            timeout: "00:05:00"
+          - variables:
+              official_limit: >-
+                {{ integration_entities('skoda') | select('match', 'number[.]')
+                   | select('is_state_attr', 'device_class', 'battery') | sort | first | default('') }}
+              official_start: >-
+                {{ integration_entities('skoda') | select('match', 'switch[.].+_charging$')
+                   | sort | first | default('') }}
+          - repeat:
+              for_each: >-
+                {{ [{'field': 'input_text.ev_car1_charge_limit_entity', 'entity': official_limit,
+                     'what': 'charge limit'},
+                    {'field': 'input_text.ev_car1_start_entity', 'entity': official_start, 'what': 'start'}] }}
+              sequence:
+                - variables:
+                    old: "{{ states(repeat.item.field) | trim }}"
+                - if:
+                    - condition: template
+                      value_template: >-
+                        {{ repeat.item.entity != '' and states[repeat.item.entity] is not none
+                           and (old == '' or (repeat.item.what == 'charge limit' and old is match('sensor[.]'))) }}
+                  then:
+                    - action: input_text.set_value
+                      continue_on_error: true
+                      target: { entity_id: "{{ repeat.item.field }}" }
+                      data: { value: "{{ repeat.item.entity }}" }
+                    - action: logbook.log
+                      continue_on_error: true
+                      data:
+                        name: "EV car 1"
+                        entity_id: "{{ repeat.item.field }}"
+                        message: >-
+                          {{ repeat.item.what }} entity set to {{ repeat.item.entity }} from the Škoda integration
+                          (was {{ old if old != '' else 'empty' }})
 
   # Keep the selector's options (enabled car names) and selection in line with
   # the active slot.

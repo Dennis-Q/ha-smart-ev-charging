@@ -2,6 +2,56 @@
 
 All notable changes to this project will be documented here.
 
+## [0.2.20] – 2026-12-09 — Major
+
+**Major release:** the dashboards change places and MySkoda support in the car 1 auto-fill is removed. Read
+*Upgrading* first.
+
+### Upgrading from 0.2.19 — read this first
+- **Dashboards swapped.** `lovelace/ev_dashboard.yaml` (`/ev-charging/`) now has the former preview's content.
+  The installer no longer updates `lovelace/ev_dashboard_preview.yaml`: remove that file and its `ev-preview:`
+  entry in `configuration.yaml`, then restart HA. The old dashboard is in `archive/dashboard_classic.yaml`
+  (reference only, not installed). See *Changed*.
+- **Car 1 on MySkoda:** its fields keep the MySkoda entities. Point them at the official Škoda integration on the
+  Cars view (or empty the SoC field and restart to have it filled in). See *Removed*.
+
+### Changed
+- **The preview dashboard is now the EV dashboard** (user 2026-12-09). `dashboard.yaml`
+  (`lovelace/ev_dashboard.yaml`, `/ev-charging/`) now has the preview's content. The previous dashboard is
+  kept for reference only in `archive/dashboard_classic.yaml` (not installed). The installer no longer
+  downloads `lovelace/ev_dashboard_preview.yaml` and reminds you to remove an old copy and its
+  `ev-preview:` entry.
+- **Official Škoda integration (HA 2026.12): car 1 gets the charge limit number and the charging
+  switch.** At every start, when car 1's SoC comes from the official Škoda integration, an empty limit
+  field or one holding a sensor gets `number.<car>_charge_limit`, and an empty start field gets
+  `switch.<car>_charging`. A number or switch you chose yourself is never replaced. Each change writes a
+  Logbook line. With the number, HBA / the EV project can raise the car's limit (battery to car, plans
+  above the car's own limit).
+- **Read-only car limit: the "car limit below the plan" warning comes after 1 minute** instead of 5. A
+  car whose charge limit is a sensor (read-only) cannot be raised, so there is nothing to wait for; HBA's
+  battery-to-car push gives up after a few minutes when the car takes nothing, which was before the
+  warning came. A settable limit keeps the 5 minutes.
+- **No prices no longer means no charging.** When the price source gives no prices and the kept slots
+  have run out, window charging with tariff optimisation picked no hours, and the max price limit
+  never charged at an unknown price: the car did not charge until prices returned. Now it charges from
+  the latest start time (window end minus the hours it needs) until the window limit or the window end,
+  also with the max price limit on. New `binary_sensor.ev_window_no_price_fallback` (on while it does);
+  the "Price data unavailable" notification says so. Known prices work as before.
+- **Dashboards: the Elroq view and the car help table use the official Škoda integration (HA 2026.12)**
+  instead of MySkoda: `sensor.elroq_battery_state_of_charge`, `number.elroq_charge_limit`,
+  `switch.elroq_charging`, `binary_sensor.elroq_charging_cable` and the car's other `elroq_` entities.
+  The official integration has no next-inspection sensor or charge-lock sensor: the view
+  shows the time to full charge and the charging state instead; the badge shows the car's picture from
+  its location tracker. New on the view: a Charging section (charge limit with +/- buttons, cable,
+  charging state, power, charge type), a map with the car's parked position, and the AC remaining time,
+  bonnet, lights and last synchronization. On HA 2026.11 some of these entities do not exist yet.
+
+### Removed
+- **MySkoda support in the car 1 auto-fill.** Car 1 is only filled in from the official Škoda
+  integration now (new installs use it; MySkoda was expected to stop working end of November 2026). A car 1
+  set up with MySkoda entities keeps them: point its fields at the official entities on the Cars view
+  (empty the SoC field and restart to have it filled in).
+
 ## [0.2.19] – 2026-11-22
 
 ### Added

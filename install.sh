@@ -241,9 +241,14 @@ done
 # Dashboard is at repo root but lands under lovelace/ in /config
 download "dashboard.yaml" "${CONFIG_DIR}/lovelace/ev_dashboard.yaml"
 ok "lovelace/ev_dashboard.yaml"
-# Preview dashboard (optional — only shown once registered in configuration.yaml)
-download "dashboard_preview.yaml" "${CONFIG_DIR}/lovelace/ev_dashboard_preview.yaml"
-ok "lovelace/ev_dashboard_preview.yaml  (preview dashboard, optional)"
+# The preview dashboard became the EV dashboard on 2026-12-09 (user): an old copy is no longer
+# updated. Only a reminder; the file and its registration are the user's to remove.
+if [ -f "${CONFIG_DIR}/lovelace/ev_dashboard_preview.yaml" ]; then
+    warn "The EV preview dashboard is still installed but no longer updated:"
+    say "lovelace/ev_dashboard_preview.yaml (usually /ev-preview/). Its content is now the EV Charging"
+    say "dashboard. Remove its 'lovelace: dashboards:' entry from configuration.yaml and delete the"
+    say "file when you no longer need it."
+fi
 
 # Record installed version (hidden file — not loaded by HA)
 echo "$RELEASE_VERSION" > "${CONFIG_DIR}/packages/ev/.ev_charging_version"

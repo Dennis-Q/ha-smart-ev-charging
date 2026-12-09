@@ -1,5 +1,5 @@
-# EV charging — PREVIEW dashboard (improvements from the 2026-10-25 dashboard review land here first)
-# Installed as lovelace/ev_dashboard_preview.yaml; registered separately (e.g. URL /ev-preview/).
+# ARCHIVED 2026-12-09 (reference only, not installed, not updated): the EV dashboard before the preview
+# dashboard (now dashboard.yaml) replaced it.
 views:
   - title: EV Solar Charging
     cards:
@@ -296,13 +296,12 @@ views:
         title: Dynamic Tariff Information
         entities:
           - entity: sensor.frank_energie_prices_current_electricity_price_all_in
-            name: Frank all-in (now)
+            name: Current Price (Frank)
           - entity: sensor.frank_energie_prices_current_electricity_market_price
-            name: Frank market price (now)
           - entity: sensor.current_electricity_market_price
-            name: ENTSO-E market price (now)
+            name: Current Price (Entso-e)
           - entity: sensor.average_electricity_price
-            name: ENTSO-E average price
+            name: Average Price (Entso-e)
       - type: entities
         title: Power Management
         entities:
@@ -346,24 +345,26 @@ views:
             tap_action:
               action: perform-action
               perform_action: script.ev_car_start_charging
-      - type: markdown
+      - type: entities
         title: Window Charging
-        content: |-
-          {%- macro yn(v) -%}{{ 'yes' if v in [true, 'true', 'on', 'True'] else ('no' if v in [false, 'false', 'off', 'False'] else '–') }}{%- endmacro -%}
-          {%- macro t(e) -%}
-            {%- set v = states(e) -%}{{ as_timestamp(v) | timestamp_custom('%a %H:%M') if as_timestamp(v, none) is not none else '–' }}
-          {%- endmacro -%}
-          | | |
-          |---|---|
-          | Window | {{ t('sensor.ev_charging_window_start_time') }} → {{ t('sensor.ev_charging_window_end_time') }} (active: {{ yn(states('sensor.ev_charging_window_active')) }}) |
-          | Price allowed (below max) | {{ yn(states('binary_sensor.ev_window_price_allowed')) }} |
-          | Hours needed | {{ states('sensor.ev_hours_needed_for_charging') }} h |
-          | Cheapest slots in window | {{ states('sensor.ev_cheapest_hours_in_window') }} |
-          | Latest start | {{ t('sensor.ev_window_latest_start_time') }} |
-          | In a cheapest slot now | {{ yn(states('sensor.ev_is_in_cheapest_window')) }} |
-          | Enough hours in window | {{ yn(states('sensor.ev_sufficient_hours_to_charge_in_window')) }} (with known prices: {{ yn(states('sensor.ev_sufficient_known_hours_in_window')) }}) |
-          | Prices known until window end | {{ yn(states('binary_sensor.ev_window_prices_known')) }} |
-          | Prices late (after 14:00) | {{ yn(states('binary_sensor.ev_window_prices_late')) }} |
+        entities:
+          - entity: sensor.ev_charging_window_start_time
+            name: EV Charging Start Time
+          - entity: sensor.ev_charging_window_end_time
+            name: EV Charging End Time
+          - entity: sensor.ev_charging_window_active
+          - entity: binary_sensor.ev_window_price_allowed
+            name: Window Price Allowed (below max)
+          - entity: sensor.ev_hours_needed_for_charging
+          - entity: sensor.ev_cheapest_hours_in_window
+          - entity: sensor.ev_window_latest_start_time
+          - entity: sensor.ev_is_in_cheapest_window
+          - entity: sensor.ev_sufficient_hours_to_charge_in_window
+          - entity: sensor.ev_sufficient_known_hours_in_window
+          - entity: binary_sensor.ev_window_prices_known
+            name: Prices known until window end
+          - entity: binary_sensor.ev_window_prices_late
+            name: Window prices late (after 14:00)
       - type: vertical-stack
         cards:
           # Upcoming prices (configured price source, via ev_energy_prices_data)
@@ -606,14 +607,14 @@ views:
           Dacia Spring) — the charger then stays single-phase in every mode, so solar
           gets the whole surplus on that phase.
 
-          | | MySkoda (Elroq) | Renault (Spring) |
+          | | Škoda (official integration, Elroq) | Renault (Spring) |
           |---|---|---|
-          | SoC | `sensor.skoda_elroq_battery_percentage` | `sensor.<car>_battery` |
-          | Limit | `number.skoda_elroq_charge_limit` | `number.<car>_target_charge_level` |
-          | Start | `switch.skoda_elroq_charging` | `button.<car>_start_charge` |
-          | Connected | `binary_sensor.skoda_elroq_charger_connected` | `binary_sensor.<car>_plug` |
+          | SoC | `sensor.elroq_battery_state_of_charge` | `sensor.<car>_battery` |
+          | Limit | `number.elroq_charge_limit` | `number.<car>_target_charge_level` |
+          | Start | `switch.elroq_charging` | `button.<car>_start_charge` |
+          | Connected | `binary_sensor.elroq_charging_cable` | `binary_sensor.<car>_plug` |
 
-          A MySkoda car is filled in as car 1 automatically while its SoC field is empty.
+          A car on the official Škoda integration is filled in as car 1 automatically.
   - title: Advanced settings
     path: advanced-settings
     icon: mdi:tune
@@ -704,6 +705,10 @@ views:
                 name: Price slots loaded
               - type: attribute
                 entity: sensor.ev_energy_prices_data
+                attribute: source
+                name: Source in use
+              - type: attribute
+                entity: sensor.ev_energy_prices_data
                 attribute: slots_per_hour
                 name: Slots per hour
               - type: attribute
@@ -712,8 +717,6 @@ views:
                 name: Source unavailable (keeping last known prices)
           - type: markdown
             content: >-
-              Source in use: `{{ state_attr('sensor.ev_energy_prices_data', 'source') or '–' }}`
-
               Sensor with a `prices` attribute (Frank Energie or ENTSO-E,
               hourly or 15-minute). Leave empty for
               `sensor.frank_energie_prices_current_electricity_price_all_in`.
@@ -806,11 +809,11 @@ views:
       - type: grid
         cards:
           - type: gauge
-            entity: sensor.skoda_elroq_battery_percentage
+            entity: sensor.elroq_battery_state_of_charge
             needle: false
           - graph: none
             type: sensor
-            entity: sensor.skoda_elroq_range
+            entity: sensor.elroq_electric_range
             detail: 1
             grid_options:
               columns: full
@@ -818,32 +821,35 @@ views:
           - graph: line
             type: sensor
             detail: 1
-            entity: sensor.skoda_elroq_mileage
+            entity: sensor.elroq_mileage
             grid_options:
               columns: full
               rows: 2
             hours_to_show: 168
-          - graph: none
-            type: sensor
-            entity: sensor.skoda_elroq_next_inspection
-            detail: 1
-            grid_options:
-              columns: full
-              rows: 2
+          # 2026-12-04: the official Škoda integration (HA 2026.12) has no next-inspection sensor. Was (MySkoda):
+          # - graph: none
+          #   type: sensor
+          #   entity: sensor.skoda_elroq_next_inspection
+          #   detail: 1
+          #   grid_options:
+          #     columns: full
+          #     rows: 2
           - type: tile
-            entity: switch.skoda_elroq_charging
+            entity: sensor.elroq_time_to_full_charge
+          - type: tile
+            entity: switch.elroq_charging
             vertical: false
             features_position: bottom
             grid_options:
               columns: full
           - type: tile
-            entity: binary_sensor.skoda_elroq_doors_open
+            entity: binary_sensor.elroq_doors
           - type: tile
-            entity: binary_sensor.skoda_elroq_doors_locked
+            entity: binary_sensor.elroq_lock
           - type: tile
-            entity: binary_sensor.skoda_elroq_windows
+            entity: binary_sensor.elroq_windows
           - type: tile
-            entity: binary_sensor.skoda_elroq_trunk
+            entity: binary_sensor.elroq_trunk
           - type: tile
             entity: switch.peblar_ev_charger_force_single_phase
           - type: tile
@@ -853,28 +859,70 @@ views:
           - type: tile
             entity: sensor.peblar_ev_charger_state
           - type: tile
-            entity: climate.skoda_elroq_air_conditioning
+            entity: climate.elroq_air_conditioning
+          # 2026-12-04: the rest of what the official Škoda integration (HA 2026.12) offers for this car.
+          - type: tile
+            entity: sensor.elroq_air_conditioning_remaining_time
+          - type: tile
+            entity: binary_sensor.elroq_bonnet
+          - type: tile
+            entity: binary_sensor.elroq_lights
+          - type: tile
+            entity: sensor.elroq_last_synchronization
+      - type: grid
+        cards:
+          - type: heading
+            heading: Charging
+          - type: tile
+            entity: number.elroq_charge_limit
+            features_position: bottom
+            features:
+              - type: numeric-input
+                style: buttons
+            grid_options:
+              columns: full
+          - type: tile
+            entity: binary_sensor.elroq_charging_cable
+          - type: tile
+            entity: sensor.elroq_charging_state
+          - type: tile
+            entity: sensor.elroq_charging_power
+          - type: tile
+            entity: sensor.elroq_charge_type
+          - type: heading
+            heading: Location
+          - type: map
+            entities:
+              - entity: device_tracker.elroq
+            hours_to_show: 0
+            grid_options:
+              columns: full
       - type: grid
         cards:
           - type: history-graph
             entities:
-              - entity: binary_sensor.skoda_elroq_charger_connected
-              - entity: binary_sensor.skoda_elroq_charge_lock
-              - entity: number.skoda_elroq_charge_limit
-              - entity: sensor.skoda_elroq_charge_type
-              - entity: sensor.skoda_elroq_charging_power
-              - entity: sensor.skoda_elroq_battery_percentage
+              - entity: binary_sensor.elroq_charging_cable
+              # 2026-12-04: no charge-lock sensor in the official integration; its charging state instead.
+              # Was (MySkoda): binary_sensor.skoda_elroq_charge_lock
+              - entity: sensor.elroq_charging_state
+              - entity: number.elroq_charge_limit
+              - entity: sensor.elroq_charge_type
+              - entity: sensor.elroq_charging_power
+              - entity: sensor.elroq_battery_state_of_charge
             logarithmic_scale: false
             hours_to_show: 48
             grid_options:
               columns: full
         column_span: 3
+    # 2026-12-04: the official integration (2026.12, home-assistant/core PR 190177) gives the vehicle render as the picture of
+    # its device tracker, so the badge shows the car and its location.
+    # Was (MySkoda): badge image.skoda_elroq_main_render_of_vehicle (show_entity_picture, show_state false)
     badges:
       - type: entity
         show_name: true
-        show_state: false
+        show_state: true
         show_icon: true
-        entity: image.skoda_elroq_main_render_of_vehicle
+        entity: device_tracker.elroq
         show_entity_picture: true
         tap_action:
           action: none
@@ -910,10 +958,10 @@ views:
           start: day
         now:
           show: true
-          label: Now
+          label: Nu
         header:
           show: true
-          title: Energy price per hour (€/kWh)
+          title: Energieprijs per uur (€/kwh)
         yaxis:
           - min: "~0"
             decimals: 2
@@ -998,77 +1046,27 @@ views:
               - binary_sensor.peblar_ev_charger_active_errors
               - binary_sensor.peblar_ev_charger_active_warnings
               - type: divider
-              - type: conditional
-                conditions:
-                  - entity: binary_sensor.peblar_ev_charger_active_errors
-                    state: "on"
-                row:
-                  entity: sensor.peblar_ev_charger_active_error_1
-                  name: Error 1
-              - type: conditional
-                conditions:
-                  - entity: binary_sensor.peblar_ev_charger_active_errors
-                    state: "on"
-                row:
-                  entity: sensor.peblar_ev_charger_active_error_2
-                  name: Error 2
-              - type: conditional
-                conditions:
-                  - entity: binary_sensor.peblar_ev_charger_active_errors
-                    state: "on"
-                row:
-                  entity: sensor.peblar_ev_charger_active_error_3
-                  name: Error 3
-              - type: conditional
-                conditions:
-                  - entity: binary_sensor.peblar_ev_charger_active_errors
-                    state: "on"
-                row:
-                  entity: sensor.peblar_ev_charger_active_error_4
-                  name: Error 4
-              - type: conditional
-                conditions:
-                  - entity: binary_sensor.peblar_ev_charger_active_errors
-                    state: "on"
-                row:
-                  entity: sensor.peblar_ev_charger_active_error_5
-                  name: Error 5
+              - entity: sensor.peblar_ev_charger_active_error_1
+                name: Error 1
+              - entity: sensor.peblar_ev_charger_active_error_2
+                name: Error 2
+              - entity: sensor.peblar_ev_charger_active_error_3
+                name: Error 3
+              - entity: sensor.peblar_ev_charger_active_error_4
+                name: Error 4
+              - entity: sensor.peblar_ev_charger_active_error_5
+                name: Error 5
               - type: divider
-              - type: conditional
-                conditions:
-                  - entity: binary_sensor.peblar_ev_charger_active_warnings
-                    state: "on"
-                row:
-                  entity: sensor.peblar_ev_charger_active_warning_1
-                  name: Warning 1
-              - type: conditional
-                conditions:
-                  - entity: binary_sensor.peblar_ev_charger_active_warnings
-                    state: "on"
-                row:
-                  entity: sensor.peblar_ev_charger_active_warning_2
-                  name: Warning 2
-              - type: conditional
-                conditions:
-                  - entity: binary_sensor.peblar_ev_charger_active_warnings
-                    state: "on"
-                row:
-                  entity: sensor.peblar_ev_charger_active_warning_3
-                  name: Warning 3
-              - type: conditional
-                conditions:
-                  - entity: binary_sensor.peblar_ev_charger_active_warnings
-                    state: "on"
-                row:
-                  entity: sensor.peblar_ev_charger_active_warning_4
-                  name: Warning 4
-              - type: conditional
-                conditions:
-                  - entity: binary_sensor.peblar_ev_charger_active_warnings
-                    state: "on"
-                row:
-                  entity: sensor.peblar_ev_charger_active_warning_5
-                  name: Warning 5
+              - entity: sensor.peblar_ev_charger_active_warning_1
+                name: Warning 1
+              - entity: sensor.peblar_ev_charger_active_warning_2
+                name: Warning 2
+              - entity: sensor.peblar_ev_charger_active_warning_3
+                name: Warning 3
+              - entity: sensor.peblar_ev_charger_active_warning_4
+                name: Warning 4
+              - entity: sensor.peblar_ev_charger_active_warning_5
+                name: Warning 5
           - type: entities
             title: Modbus controls
             entities:
@@ -1102,13 +1100,8 @@ views:
           - type: entities
             title: Connectivity
             entities:
-              - type: conditional
-                conditions:
-                  - entity: sensor.peblar_ev_charger_wlan_signal_strength
-                    state_not: "-1000"
-                row:
-                  entity: sensor.peblar_ev_charger_wlan_signal_strength
-                  name: WLAN signal
+              - entity: sensor.peblar_ev_charger_wlan_signal_strength
+                name: WLAN signal
               - entity: sensor.peblar_ev_charger_cellular_signal_strength
                 name: Cellular signal
               - entity: sensor.peblar_ev_charger_uptime

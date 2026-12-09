@@ -65,8 +65,11 @@ To choose a car from your own automation or script, call `script.ev_select_car` 
 the selector's options are rewritten automatically, which briefly selects the first car, so
 only changes made by a person (dashboard, voice) are taken from it.
 
-With a **MySkoda** car (`sensor.skoda_<car>_battery_percentage`) car 1 is filled in at start
-while its SoC field is empty, so an existing install keeps working without setup.
+With the **official Škoda integration** car 1 is filled in at start while its SoC field is empty:
+its battery and cable sensors, and from HA 2026.12 on also its charge limit number (over an empty
+field or a read-only sensor) and its charging switch (over an empty field), at every start, with a
+Logbook line per change. The MySkoda custom integration is no longer detected; a car set up with it
+keeps its fields until you change them on the Cars view.
 
 ### Enabling Modbus on the Peblar charger
 
@@ -99,7 +102,9 @@ and turns it into a sorted list of slots (`slots: [{ts, price}]`, `slots_per_hou
   the same for all-in and market prices.
 - **Outages:** when the source has no prices, the slots that have not ended yet are kept
   (`stale: true`). Slots are fixed timestamps and are never reused for another day. After an
-  hour you get a notification.
+  hour you get a notification. When the kept slots have run out too, window charging still charges:
+  from the latest start time (window end minus the hours needed) until the window limit, also with
+  tariff optimisation or the max price limit on (`binary_sensor.ev_window_no_price_fallback`).
 - **Cheapest hours** (window charging + `ev_dynamic_tariff_optimization`): picks the cheapest
   ⌈hours needed × slots per hour⌉ slots between now and the window end. The plan is shown as a
   chart and summary under **Window Charging** on the main view.
