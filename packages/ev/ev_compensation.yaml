@@ -1,0 +1,77 @@
+### EV compensation gain
+#
+# What charging a compensated car at home gains: a car with input_boolean.ev_car<N>_compensated on
+# is reimbursed per kWh (e.g. by an employer) at the max price (input_number.ev_window_charging_max_price).
+# Gain per kWh = max price - what that kWh really cost (user 2026-12-13). Display only: nothing here
+# changes how the car charges.
+#
+# The car's power is split by where it comes from, every time a source changes:
+#   grid     the P1 meter imports (sensor.electricity_meter_power_consumption, W): cost = buy price
+#   battery  the home battery discharges (input_text.ev_home_battery_power_entity, + = discharge):
+#            cost = buy price (an assistant such as HBA counts the battery's own gain on top)
+#   sun      the rest: surplus that would otherwise be exported, cost = the sell price given up
+#            (HBA's sell price, sensor.hba_savings attribute sell_price = Planned's sell sensor minus
+#            its deduction; without HBA the buy price, as under net metering)
+# Sun the house could have used is not counted as sun: the meter serves the house first, so the car
+# taking it shows as import. Sun the home battery could have stored is valued at the sell price too.
+#
+# sensor.ev_compensation_gain_rate   EUR per hour right now (0 when no compensated car charges)
+# sensor.ev_compensation_gain        running total in EUR (integration of the rate; restored after a
+#                                    restart; long-term statistics -> today / month / year on the dashboards)
+
+template:
+  - sensor:
+      - name: "EV Compensation Gain Rate"
+        unique_id: ev_compensation_gain_rate
+        unit_of_measurement: "EUR/h"
+        icon: mdi:cash-plus
+        # The buy price and the meter are needed while a compensated car charges; without them the
+        # gain is unknown, not 0 (the integration below then pauses instead of counting nothing)
+        availability: >-
+          {%- set car = states('sensor.peblar_ev_charger_power') | float(0) -%}
+          {{ not (car > 50 and state_attr('sensor.ev_car_info', 'compensated') == true)
+             or (state_attr('binary_sensor.ev_window_price_allowed', 'current_price') is number
+                 and states('sensor.electricity_meter_power_consumption') | is_number) }}
+        state: >-
+          {%- set car = states('sensor.peblar_ev_charger_power') | float(0) / 1000 -%}
+          {%- if car > 0.05 and state_attr('sensor.ev_car_info', 'compensated') == true -%}
+            {%- set buy = state_attr('binary_sensor.ev_window_price_allowed', 'current_price') | float(0) -%}
+            {%- set sell = state_attr('sensor.hba_savings', 'sell_price') -%}
+            {%- set sell = sell | float(0) if sell is number else buy -%}
+            {%- set comp = states('input_number.ev_window_charging_max_price') | float(0) -%}
+            {%- set imp = [states('sensor.electricity_meter_power_consumption') | float(0) / 1000, 0] | max -%}
+            {%- set be = states('input_text.ev_home_battery_power_entity') | trim -%}
+            {%- set bat = [states(be) | float(0) / 1000, 0] | max
+                if be not in ['', 'unknown', 'unavailable', 'none'] else 0 -%}
+            {%- set grid = [car, imp] | min -%}
+            {%- set batt = [car - grid, bat] | min -%}
+            {%- set sun = car - grid - batt -%}
+            {{ ((grid + batt) * (comp - buy) + sun * (comp - sell)) | round(4) }}
+          {%- else -%}
+            0
+          {%- endif -%}
+        attributes:
+          # Where the car's power comes from now (kW)
+          split: >-
+            {%- set car = states('sensor.peblar_ev_charger_power') | float(0) / 1000 -%}
+            {%- set imp = [states('sensor.electricity_meter_power_consumption') | float(0) / 1000, 0] | max -%}
+            {%- set be = states('input_text.ev_home_battery_power_entity') | trim -%}
+            {%- set bat = [states(be) | float(0) / 1000, 0] | max
+                if be not in ['', 'unknown', 'unavailable', 'none'] else 0 -%}
+            {%- set grid = [car, imp] | min -%}
+            {%- set batt = [car - grid, bat] | min -%}
+            {{ {'grid': grid | round(2), 'battery': batt | round(2), 'sun': (car - grid - batt) | round(2)} }}
+          compensated: "{{ state_attr('sensor.ev_car_info', 'compensated') == true }}"
+
+sensor:
+  # Running total. max_sub_interval: a steady rate (constant power at one price) still adds up every
+  # minute, not only when the rate changes.
+  - platform: integration
+    source: sensor.ev_compensation_gain_rate
+    name: "EV Compensation Gain"
+    unique_id: ev_compensation_gain
+    unit_time: h
+    method: left
+    round: 2
+    max_sub_interval:
+      minutes: 1

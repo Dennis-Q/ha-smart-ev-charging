@@ -226,6 +226,7 @@ fi
 echo "Core files:"
 
 CORE_FILES=(
+    packages/ev/ev_compensation.yaml
     packages/ev/ev_generic.yaml
     packages/ev/ev_notifications.yaml
     packages/ev/ev_solar.yaml

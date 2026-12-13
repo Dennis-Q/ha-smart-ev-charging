@@ -615,6 +615,83 @@ views:
           | Connected | `binary_sensor.elroq_charging_cable` | `binary_sensor.<car>_plug` |
 
           A car on the official Škoda integration is filled in as car 1 automatically.
+  # Gain on charging a compensated car (packages/ev/ev_compensation.yaml); the same block is in HBA's Savings view
+  - title: Savings
+    path: savings
+    icon: mdi:piggy-bank-outline
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: markdown
+            title: Car compensation
+            content: >-
+              What charging a compensated car at home gained: the max price you are reimbursed
+              ({{ states('input_number.ev_window_charging_max_price') }} EUR/kWh) minus what each kWh cost.
+              From the grid and the home battery that is the buy price of the moment; sun that would otherwise
+              be exported counts at the sell price given up. Negative = charged above the max price. Only cars
+              with *charging is compensated* on (Cars view) count; it counts from the day it was installed.
+          - type: horizontal-stack
+            cards:
+              - type: statistic
+                entity: sensor.ev_compensation_gain
+                name: Today
+                stat_type: change
+                period:
+                  calendar:
+                    period: day
+              - type: statistic
+                entity: sensor.ev_compensation_gain
+                name: Last 7 days
+                stat_type: change
+                period:
+                  rolling_window:
+                    duration:
+                      days: 7
+          - type: horizontal-stack
+            cards:
+              - type: statistic
+                entity: sensor.ev_compensation_gain
+                name: This month
+                stat_type: change
+                period:
+                  calendar:
+                    period: month
+              - type: statistic
+                entity: sensor.ev_compensation_gain
+                name: This year
+                stat_type: change
+                period:
+                  calendar:
+                    period: year
+      - type: statistics-graph
+        title: Per day
+        entities:
+          - entity: sensor.ev_compensation_gain
+            name: Gain
+        stat_types:
+          - change
+        period: day
+        days_to_show: 30
+        chart_type: bar
+      - type: statistics-graph
+        title: Per month
+        entities:
+          - entity: sensor.ev_compensation_gain
+            name: Gain
+        stat_types:
+          - change
+        period: month
+        days_to_show: 365
+        chart_type: bar
+      - type: entities
+        title: Now
+        entities:
+          - entity: sensor.ev_compensation_gain_rate
+            name: Gain per hour now
+          - type: attribute
+            entity: sensor.ev_compensation_gain_rate
+            attribute: split
+            name: Car power from grid / battery / sun (kW)
   - title: Advanced settings
     path: advanced-settings
     icon: mdi:tune

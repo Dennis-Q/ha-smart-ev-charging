@@ -4,6 +4,15 @@ All notable changes to this project will be documented here.
 
 ## [0.2.21] – unreleased
 
+### Added
+- **Car compensation gain** (new file `packages/ev/ev_compensation.yaml`, new *Savings* view). For a car with
+  *charging is compensated* on: what home charging gained, the max price you are reimbursed minus what each kWh
+  cost. The car's power is split every time a source changes: from the grid and the home battery at the buy price
+  of the moment, sun that would otherwise be exported at the sell price given up (HBA's sell price when HBA is
+  installed, else the buy price). `sensor.ev_compensation_gain` is a running total in EUR with long-term
+  statistics (today / 7 days / month / year, bars per day and month); `sensor.ev_compensation_gain_rate` shows
+  the gain per hour now and the split. Display only: charging does not change. Counts from installation on.
+
 ### Fixed
 - **Elroq view: two unknown entities.** The bonnet tile now uses `binary_sensor.elroq_hood` (its name in the
   official Škoda integration of HA 2026.12), and the "last synchronization" tile is gone (that sensor does not

@@ -138,6 +138,16 @@ limits you can define `sensor.ev_charger_power` (or `_l1`..`_l3`) in HBA's `hba_
 `sensor.peblar_ev_charger_power` / the Peblar per-phase Modbus sensors. The Peblar's own load
 balancing keeps protecting the grid connection; HBA's main fuse limit only limits the batteries.
 
+## Car compensation gain
+
+For a car with *charging is compensated* on (Cars view; e.g. an employer reimburses home charging per kWh at the
+max price), `packages/ev/ev_compensation.yaml` keeps what home charging gained: the max price minus what each kWh
+cost. The car's power is split by source with the P1 meter and the home battery power: from the grid or the home
+battery at the buy price of the moment, sun that would otherwise be exported at the sell price given up (HBA's
+sell price, `sensor.hba_savings` attribute `sell_price`; without HBA the buy price). `sensor.ev_compensation_gain`
+is a running total in EUR with long-term statistics, shown on the **Savings** view (and in HBA's Savings view):
+today, 7 days, month, year and bars per day and month. Display only; counts from installation on.
+
 ## Installation
 
 Run this from your Home Assistant `/config` directory (e.g. via the SSH add-on):
